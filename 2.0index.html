@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location & Call Dashboard</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* Map Section */
+        .map-container {
+            height: 400px;
+            background-color: #e5e7eb;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #9ca3af;
+        }
+
+        .map-placeholder {
+            text-align: center;
+            color: #6b7280;
+        }
+
+        .map-marker {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            color: #ef4444;
+            display: none; /* Hidden by default */
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translate(-50%, -50%); }
+            50% { transform: translate(-50%, -60%); }
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Form */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #f9fafb;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .status-active { background-color: #d1fae5; color: #065f46; }
+        .status-inactive { background-color: #fee2e2; color: #991b1b; }
+
+        .location-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📍 Location & Call Dashboard</h1>
+        <div id="date-display"></div>
+    </header>
+
+    <!-- Map Visualization -->
+    <div class="card">
+        <h3>Live Location Map</h3>
+        <div class="map-container" id="mapArea">
+            <div class="map-placeholder" id="mapPlaceholder">
+                <h3>No Active Location</h3>
+                <p>Enter a WhatsApp Location Link below to view on map</p>
+            </div>
+            <div class="map-marker" id="mapMarker">📍</div>
+        </div>
+    </div>
+
+    <!-- Add Location Form -->
+    <div class="card">
+        <h3>Track Location (WhatsApp Link)</h3>
+        <p style="font-size: 0.9rem; color: #666;">Paste a "Share Location" link from WhatsApp here.</p>
+        <div class="input-group">
+            <input type="text" id="locationInput" placeholder="Paste link here (e.g., https://wa.me/.../location)">
+            <button onclick="addLocation()">View Location</button>
+        </div>
+    </div>
+
+    <!-- Stats Area -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-number" id="total-tracked">0</div>
+            <div class="stat-label">Tracked Numbers</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-number" id="active-locations">0</div>
+            <div class="stat-label">Live Locations</div>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="card">
+        <h3>Tracking List</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Phone Number</th>
+                    <th>Location Link</th>
+                    <th>Status</th>
+                    <th>Last Update</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <!-- Rows will be added here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Initial Dummy Data
+    let trackingData = [
+        { 
+            number: "+1 (555) 123-4567", 
+            location: "https://wa.me/15551234567/location", 
+            status: "active", 
+            lastActive: "2 mins ago" 
+        },
+        { 
+            number: "+1 (555) 987-6543", 
+            location: "https://wa.me/15559876543/location", 
+            status: "inactive", 
+            lastActive: "1 day ago" 
+        }
+    ];
+
+    // Render the table
+    function renderTable() {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+
+        let activeCount = 0;
+
+        trackingData.forEach((item, index) => {
+            if(item.status === 'active') activeCount++;
+
+            const row = `
+                <tr>
+                    <td><strong>${item.number}</strong></td>
+                    <td><a href="${item.location}" target="_blank" class="location-link">View Link</a></td>
+                    <td><span class="status-badge ${item.status === 'active' ? 'status-active' : 'status-inactive'}">${item.status.toUpperCase()}</span></td>
+                    <td>${item.lastActive}</td>
+                    <td><button style="padding: 5px 10px; font-size: 0.8rem;" onclick="removeNumber(${index})">Stop</button></td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+
+        // Update Stats
+        document.getElementById('total-tracked').innerText = trackingData.length;
+        document.getElementById('active-locations').innerText = activeCount;
+    }
+
+    // Add a new location
+    function addLocation() {
+        const input = document.getElementById('locationInput');
+        const link = input.value;
+
+        if (link) {
+            // In a real app, we would parse the link to get the number.
+            // Here we just simulate adding it.
+            trackingData.push({
+                number: "New Contact",
+                location: link,
+                status: "active",
+                lastActive: "Just now"
+            });
+            
+            // Show the map marker
+            document.getElementById('mapPlaceholder').style.display = 'none';
+            document.getElementById('mapMarker').style.display = 'block';
+
+            input.value = '';
+            renderTable();
+        } else {
+            alert("Please paste a valid location link");
+        }
+    }
+
+    // Remove a number
+    function removeNumber(index) {
+        trackingData.splice(index, 1);
+        renderTable();
+        
+        // Hide map if empty
+        if(trackingData.length === 0) {
+            document.getElementById('mapPlaceholder').style.display = 'block';
+            document.getElementById('mapMarker').style.display = 'none';
+        }
+    }
+
+    // Set current date
+    document.getElementById('date-display').innerText = new Date().toLocaleDateString();
+
+    // Initial Render
+    renderTable();
+</script>
+
+</body>
+</html>
